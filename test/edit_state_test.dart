@@ -51,5 +51,34 @@ void main() {
       controller.resetAll();
       expect(container.read(editorControllerProvider).editState, EditState.initial);
     });
+
+    test('supports all 6 EditorTab tools, compare mode, and clearSession', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final controller = container.read(editorControllerProvider.notifier);
+
+      expect(EditorTab.values.length, 6);
+      controller.selectTab(EditorTab.crop);
+      expect(container.read(editorControllerProvider).activeTab, EditorTab.crop);
+
+      controller.selectTab(EditorTab.stickerText);
+      expect(
+        container.read(editorControllerProvider).activeTab,
+        EditorTab.stickerText,
+      );
+
+      controller.setComparingOriginal(true);
+      expect(container.read(editorControllerProvider).isComparingOriginal, isTrue);
+
+      controller.applyInstantEdit((c) => c.copyWith(brightness: 0.25));
+      controller.clearSession();
+
+      final cleared = container.read(editorControllerProvider);
+      expect(cleared.editState, EditState.initial);
+      expect(cleared.canUndo, isFalse);
+      expect(cleared.canRedo, isFalse);
+      expect(cleared.isComparingOriginal, isFalse);
+    });
   });
 }

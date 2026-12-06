@@ -13,17 +13,38 @@ abstract final class AppStrings {
   static const String emptyStateSubtitle =
       'เลือกรูปจากคลังภาพหรือถ่ายใหม่ เพื่อปรับผิวเนียน ฟิลเตอร์ และโทนสีแบบเรียลไทม์';
 
+  // หน้า Home สไตล์ Meitu
+  static const String homeSubtitle = 'สตูดิโอแต่งรูปพาสเทล ใช้งานง่าย ครบจบในที่เดียว';
+  static const String homeEditPhoto = 'แต่งรูป';
+  static const String homeEditPhotoSubtitle = 'เลือกรูปจากแกลเลอรีมาปรับแสงสีและบิวตี้';
+  static const String homeBeautyCamera = 'กล้องบิวตี้';
+  static const String homeBeautyCameraSubtitle = 'ถ่ายภาพผิวสวยแบบเรียลไทม์';
+  static const String homeAiRemoveBg = 'AI ลบพื้นหลัง';
+  static const String homeAiRemoveBgSubtitle = 'ตัดพื้นหลังอัตโนมัติในคลิกเดียว';
+  static const String featureComingSoon = 'ฟีเจอร์นี้กำลังพัฒนาในเฟสถัดไป';
+
   // แถบเครื่องมือหลัก
-  static const String tabAdjust = 'ปรับแต่ง';
-  static const String tabBeauty = 'บิวตี้';
+  static const String tabAdjust = 'ปรับแสงสี';
   static const String tabFilter = 'ฟิลเตอร์';
-  static const String tabAiTools = 'AI แต่งภาพ';
+  static const String tabBeauty = 'บิวตี้';
+  static const String tabCrop = 'ครอป';
+  static const String tabStickerText = 'สติกเกอร์/ข้อความ';
+  static const String tabAiTools = 'AI';
+
+  // แผงเครื่องมือที่เตรียมไว้สำหรับเฟสถัดไป
+  static const String cropPlaceholderTitle = 'ครอปและหมุนภาพ';
+  static const String cropPlaceholderDesc =
+      'รองรับการตัดสัดส่วน 1:1, 4:5, 16:9 และหมุนภาพในเฟสถัดไป';
+  static const String stickerTextPlaceholderTitle = 'สติกเกอร์และข้อความ';
+  static const String stickerTextPlaceholderDesc =
+      'เพิ่มสติกเกอร์พาสเทลและฟอนต์ภาษาไทยน่ารักๆ ในเฟสถัดไป';
 
   // ปุ่มควบคุม
+  static const String back = 'กลับหน้าหลัก';
   static const String undo = 'ย้อนกลับ';
   static const String redo = 'ทำซ้ำ';
   static const String reset = 'รีเซ็ต';
-  static const String compare = 'เปรียบเทียบ';
+  static const String compare = 'ต้นฉบับ';
 
   // พารามิเตอร์ปรับแต่ง
   static const String brightness = 'ความสว่าง';

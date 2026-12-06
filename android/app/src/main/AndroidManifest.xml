@@ -1,4 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- สิทธิ์เปิดรูปภาพจากแกลเลอรี (Android 13+ / API 33+) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- สิทธิ์เปิดรูปภาพจากแกลเลอรี (Android 12 ลงไป / API <= 32) -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- สิทธิ์สำหรับแพ็กเกจ gal บน Android API 29 ลงไป -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

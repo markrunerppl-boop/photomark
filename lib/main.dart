@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meitu_clone/core/constants/app_strings.dart';
 import 'package:meitu_clone/core/theme/app_theme.dart';
-import 'package:meitu_clone/features/editor/presentation/screens/editor_screen.dart';
+import 'package:meitu_clone/features/home/presentation/screens/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +22,7 @@ class MeituCloneApp extends StatelessWidget {
       title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const EditorScreen(),
+      home: const HomeScreen(),
     );
   }
 }

@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:meitu_clone/core/constants/app_strings.dart';
 import 'package:meitu_clone/core/theme/app_theme.dart';
 import 'package:meitu_clone/core/widgets/safe_scaffold.dart';
@@ -45,108 +45,161 @@ class EditorScreen extends ConsumerWidget {
     }
   }
 
+  void _handleBack(BuildContext context, WidgetRef ref) {
+    ref.read(editorControllerProvider.notifier).clearSession();
+    Navigator.of(context).maybePop();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(editorControllerProvider);
     final controller = ref.read(editorControllerProvider.notifier);
 
-    return SafeScaffold(
-      topBar: _EditorTopBar(
-        hasImage: session.hasImage,
-        isSaving: session.isSaving,
-        canUndo: session.canUndo,
-        canRedo: session.canRedo,
-        canReset: session.editState.isModified,
-        onPickGallery: () => _handlePickImage(context, ref, ImageSource.gallery),
-        onUndo: controller.undo,
-        onRedo: controller.redo,
-        onReset: controller.resetAll,
-        onSave: () => _handleSaveImage(context, ref),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.canvasBackdrop,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.softPinkBorder),
-          ),
-          child: session.isLoadingImage
-              ? const Center(child: CircularProgressIndicator())
-              : !session.hasImage
-                  ? _EmptyCanvasPlaceholder(
-                      onPickGallery: () =>
-                          _handlePickImage(context, ref, ImageSource.gallery),
-                      onPickCamera: () =>
-                          _handlePickImage(context, ref, ImageSource.camera),
-                    )
-                  : Stack(
-                      children: [
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: ShaderPreviewCanvas(
-                              image: session.sourceImage!,
-                              editState: session.editState,
-                              compareOriginal: session.isComparingOriginal,
-                            ),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          controller.clearSession();
+        }
+      },
+      child: SafeScaffold(
+        topBar: _EditorTopBar(
+          hasImage: session.hasImage,
+          isSaving: session.isSaving,
+          canUndo: session.canUndo,
+          canRedo: session.canRedo,
+          canReset: session.editState.isModified,
+          onBack: () => _handleBack(context, ref),
+          onUndo: controller.undo,
+          onRedo: controller.redo,
+          onReset: controller.resetAll,
+          onSave: () => _handleSaveImage(context, ref),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppColors.canvasBackdrop,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: AppColors.softPinkBorder),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(27),
+              child: session.isLoadingImage
+                  ? const Center(child: CircularProgressIndicator())
+                  : !session.hasImage
+                      ? _EmptyCanvasPlaceholder(
+                          onPickGallery: () => _handlePickImage(
+                            context,
+                            ref,
+                            ImageSource.gallery,
                           ),
-                        ),
-                        Positioned(
-                          right: 16,
-                          bottom: 16,
-                          child: GestureDetector(
-                            onTapDown: (_) =>
-                                controller.setComparingOriginal(true),
-                            onTapUp: (_) =>
-                                controller.setComparingOriginal(false),
-                            onTapCancel: () =>
-                                controller.setComparingOriginal(false),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: AppColors.softPinkBorder,
+                          onPickCamera: () => _handlePickImage(
+                            context,
+                            ref,
+                            ImageSource.camera,
+                          ),
+                        )
+                      : Stack(
+                          children: [
+                            Positioned.fill(
+                              child: InteractiveViewer(
+                                minScale: 1.0,
+                                maxScale: 5.0,
+                                panEnabled: true,
+                                scaleEnabled: true,
+                                boundaryMargin: const EdgeInsets.all(48),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: ShaderPreviewCanvas(
+                                    image: session.sourceImage!,
+                                    editState: session.editState,
+                                    compareOriginal:
+                                        session.isComparingOriginal,
+                                  ),
                                 ),
                               ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.compare_rounded,
-                                    size: 16,
-                                    color: AppColors.primaryPinkDark,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    AppStrings.compare,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            Positioned(
+                              right: 16,
+                              bottom: 16,
+                              child: _CompareOriginalButton(
+                                isPressed: session.isComparingOriginal,
+                                onCompareChanged:
+                                    controller.setComparingOriginal,
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
+            ),
+          ),
+        ),
+        bottomSheet: session.hasImage
+            ? _EditorBottomDock(
+                activeTab: session.activeTab,
+                onSelectTab: controller.selectTab,
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _CompareOriginalButton extends StatelessWidget {
+  const _CompareOriginalButton({
+    required this.isPressed,
+    required this.onCompareChanged,
+  });
+
+  final bool isPressed;
+  final ValueChanged<bool> onCompareChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => onCompareChanged(true),
+      onTapUp: (_) => onCompareChanged(false),
+      onTapCancel: () => onCompareChanged(false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isPressed
+              ? AppColors.primaryPink
+              : AppColors.surface.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color:
+                isPressed ? AppColors.primaryPinkDark : AppColors.softPinkBorder,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.textPrimary.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.compare_rounded,
+              size: 16,
+              color: isPressed ? Colors.white : AppColors.primaryPinkDark,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppStrings.compare,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: isPressed ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          ],
         ),
       ),
-      bottomSheet: session.hasImage
-          ? _EditorBottomDock(
-              activeTab: session.activeTab,
-              onSelectTab: controller.selectTab,
-            )
-          : null,
     );
   }
 }
@@ -158,7 +211,7 @@ class _EditorTopBar extends StatelessWidget {
     required this.canUndo,
     required this.canRedo,
     required this.canReset,
-    required this.onPickGallery,
+    required this.onBack,
     required this.onUndo,
     required this.onRedo,
     required this.onReset,
@@ -170,7 +223,7 @@ class _EditorTopBar extends StatelessWidget {
   final bool canUndo;
   final bool canRedo;
   final bool canReset;
-  final VoidCallback onPickGallery;
+  final VoidCallback onBack;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final VoidCallback onReset;
@@ -179,28 +232,15 @@ class _EditorTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(8, 8, 12, 4),
       child: Row(
         children: [
-          if (hasImage)
-            IconButton(
-              tooltip: AppStrings.changePhoto,
-              onPressed: onPickGallery,
-              icon: const Icon(Icons.photo_library_outlined),
-              color: AppColors.textPrimary,
-            )
-          else
-            const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Text(
-                AppStrings.appTitle,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
+          IconButton(
+            tooltip: AppStrings.back,
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            color: AppColors.textPrimary,
+          ),
           const Spacer(),
           if (hasImage) ...[
             IconButton(
@@ -215,6 +255,10 @@ class _EditorTopBar extends StatelessWidget {
             ),
             TextButton(
               onPressed: canReset ? onReset : null,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 36),
+              ),
               child: const Text(
                 AppStrings.reset,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -335,42 +379,124 @@ class _EditorBottomDock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           switch (activeTab) {
-            EditorTab.beauty => const BeautyPanel(),
             EditorTab.adjust => const AdjustmentPanel(),
             EditorTab.filter => const FilterStrip(),
+            EditorTab.beauty => const BeautyPanel(),
+            EditorTab.crop => const _PlaceholderToolPanel(
+                icon: Icons.crop_rotate_rounded,
+                title: AppStrings.cropPlaceholderTitle,
+                description: AppStrings.cropPlaceholderDesc,
+              ),
+            EditorTab.stickerText => const _PlaceholderToolPanel(
+                icon: Icons.sticky_note_2_outlined,
+                title: AppStrings.stickerTextPlaceholderTitle,
+                description: AppStrings.stickerTextPlaceholderDesc,
+              ),
             EditorTab.aiTools => const AiToolsPanel(),
           },
           const SizedBox(height: 10),
           const Divider(height: 1, color: AppColors.softPinkBorder),
           const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _DockTabButton(
-                label: AppStrings.tabBeauty,
-                icon: Icons.face_retouching_natural_rounded,
-                isSelected: activeTab == EditorTab.beauty,
-                onTap: () => onSelectTab(EditorTab.beauty),
-              ),
-              _DockTabButton(
-                label: AppStrings.tabFilter,
-                icon: Icons.filter_vintage_outlined,
-                isSelected: activeTab == EditorTab.filter,
-                onTap: () => onSelectTab(EditorTab.filter),
-              ),
-              _DockTabButton(
-                label: AppStrings.tabAdjust,
-                icon: Icons.tune_rounded,
-                isSelected: activeTab == EditorTab.adjust,
-                onTap: () => onSelectTab(EditorTab.adjust),
-              ),
-              _DockTabButton(
-                label: AppStrings.tabAiTools,
-                icon: Icons.auto_awesome_rounded,
-                isSelected: activeTab == EditorTab.aiTools,
-                onTap: () => onSelectTab(EditorTab.aiTools),
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                _DockTabButton(
+                  label: AppStrings.tabAdjust,
+                  icon: Icons.tune_rounded,
+                  isSelected: activeTab == EditorTab.adjust,
+                  onTap: () => onSelectTab(EditorTab.adjust),
+                ),
+                _DockTabButton(
+                  label: AppStrings.tabFilter,
+                  icon: Icons.filter_vintage_outlined,
+                  isSelected: activeTab == EditorTab.filter,
+                  onTap: () => onSelectTab(EditorTab.filter),
+                ),
+                _DockTabButton(
+                  label: AppStrings.tabBeauty,
+                  icon: Icons.face_retouching_natural_rounded,
+                  isSelected: activeTab == EditorTab.beauty,
+                  onTap: () => onSelectTab(EditorTab.beauty),
+                ),
+                _DockTabButton(
+                  label: AppStrings.tabCrop,
+                  icon: Icons.crop_rotate_rounded,
+                  isSelected: activeTab == EditorTab.crop,
+                  onTap: () => onSelectTab(EditorTab.crop),
+                ),
+                _DockTabButton(
+                  label: AppStrings.tabStickerText,
+                  icon: Icons.sticky_note_2_outlined,
+                  isSelected: activeTab == EditorTab.stickerText,
+                  onTap: () => onSelectTab(EditorTab.stickerText),
+                ),
+                _DockTabButton(
+                  label: AppStrings.tabAiTools,
+                  icon: Icons.auto_awesome_rounded,
+                  isSelected: activeTab == EditorTab.aiTools,
+                  onTap: () => onSelectTab(EditorTab.aiTools),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceholderToolPanel extends StatelessWidget {
+  const _PlaceholderToolPanel({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.softPink,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: AppColors.primaryPinkDark, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -395,25 +521,34 @@ class _DockTabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color =
         isSelected ? AppColors.primaryPinkDark : AppColors.textSecondary;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: isSelected
+              ? BoxDecoration(
+                  color: AppColors.softPink,
+                  borderRadius: BorderRadius.circular(16),
+                )
+              : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -7,7 +7,7 @@ import 'package:meitu_clone/core/shader/shader_service.dart';
 import 'package:meitu_clone/features/editor/data/media_repository.dart';
 import 'package:meitu_clone/features/editor/domain/edit_state.dart';
 
-enum EditorTab { adjust, beauty, filter, aiTools }
+enum EditorTab { adjust, filter, beauty, crop, stickerText, aiTools }
 
 @immutable
 class EditorSessionState {
@@ -159,6 +159,13 @@ class EditorController extends Notifier<EditorSessionState> {
   void resetAll() {
     if (!state.editState.isModified) return;
     applyInstantEdit((_) => EditState.initial);
+  }
+
+  /// เคลียร์รูปและประวัติการแก้ไขเมื่อย้อนกลับไปหน้า Home
+  void clearSession() {
+    state.sourceImage?.dispose();
+    _dragStartSnapshot = null;
+    state = const EditorSessionState();
   }
 
   Future<bool> pickImage(ImageSource source) async {
